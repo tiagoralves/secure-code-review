@@ -1,0 +1,277 @@
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WDSAPP — Security Study</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Anonymous+Pro&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./CSS/style.css" />
+  <!-- Marked.js para renderizar Markdown -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <button class="mobile-menu-btn" onclick="toggleNav()" title="Menu">☰</button>
+  <div class="logo">WDSAPP <span>// security study</span></div>
+  <div class="header-spacer"></div>
+  <div class="controls">
+    <div class="lang-toggle">
+      <button class="lang-btn active" id="btn-en" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" id="btn-pt" onclick="setLang('pt')">PT</button>
+    </div>
+    <button class="theme-btn" onclick="toggleTheme()" title="Toggle theme" id="theme-icon">🌙</button>
+  </div>
+</header>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR NAV -->
+  <nav id="sidebar">
+    <div class="nav-section">
+      <div class="nav-label" data-en="Documents" data-pt="Documentos">Documents</div>
+      <button class="nav-item active" onclick="showPage('readme')">
+        <span class="nav-icon">📄</span>
+        <span data-en="README" data-pt="README">README</span>
+      </button>
+      <button class="nav-item" onclick="showPage('changelog')">
+        <span class="nav-icon">📋</span>
+        <span data-en="CHANGELOG" data-pt="CHANGELOG">CHANGELOG</span>
+      </button>
+      <button class="nav-item" onclick="showPage('security')">
+        <span class="nav-icon">🔐</span>
+        <span data-en="Security Report" data-pt="Relatório de Segurança">Security Report</span>
+      </button>
+    </div>
+    <div class="nav-divider"></div>
+    <div class="nav-section">
+      <div class="nav-label" data-en="Additional Docs" data-pt="Docs Adicionais">Additional Docs</div>
+      <div class="nav-sub">
+        <button class="nav-item" onclick="showPage('vulnerabilities')">
+          <span class="nav-icon">🐛</span>
+          <span data-en="Vulnerabilities" data-pt="Vulnerabilidades">Vulnerabilities</span>
+        </button>
+        <button class="nav-item" onclick="showPage('structural')">
+          <span class="nav-icon">🏗️</span>
+          <span data-en="Structural Issues" data-pt="Problemas Estruturais">Structural Issues</span>
+        </button>
+        <button class="nav-item" onclick="showPage('action-plan')">
+          <span class="nav-icon">✅</span>
+          <span data-en="Action Plan" data-pt="Plano de Ação">Action Plan</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main>
+    <!-- README -->
+    <div class="page active" id="page-readme">
+      <div class="loading">Loading README...</div>
+    </div>
+
+    <!-- CHANGELOG -->
+    <div class="page" id="page-changelog">
+      <div class="loading">Loading CHANGELOG...</div>
+    </div>
+
+    <!-- SECURITY REPORT -->
+    <div class="page" id="page-security">
+      <div class="loading">Loading Security Report...</div>
+    </div>
+
+    <!-- VULNERABILITIES -->
+    <div class="page" id="page-vulnerabilities">
+      <div class="loading">Loading Vulnerabilities...</div>
+    </div>
+
+    <!-- STRUCTURAL ISSUES -->
+    <div class="page" id="page-structural">
+      <div class="loading">Loading Structural Issues...</div>
+    </div>
+
+    <!-- ACTION PLAN -->
+    <div class="page" id="page-action-plan">
+      <div class="loading">Loading Action Plan...</div>
+    </div>
+  </main>
+</div>
+
+<script>
+  // ── CONFIGURAÇÃO DOS ARQUIVOS ──
+  const files = {
+    'en': {
+      'readme': 'README.md',
+      'changelog': 'CHANGELOG.md',
+      'security': 'SECURITY_REPORT.md',
+      'vulnerabilities': 'vulnerabilidades.md',
+      'structural': 'problemas_estruturais.md',
+      'action-plan': 'plano_de_acao.md'
+    },
+    'pt': {
+      'readme': 'README_pt.md',
+      'changelog': 'CHANGELOG_pt.md',
+      'security': 'SECURITY_REPORT_pt.md',
+      'vulnerabilities': 'vulnerabilidades.md',
+      'structural': 'problemas_estruturais.md',
+      'action-plan': 'plano_de_acao.md'
+    }
+  };
+
+  // Cache de conteúdo já carregado
+  const cache = {};
+
+  // ── CARREGAR E RENDERIZAR MARKDOWN ──
+  async function loadMarkdown(page) {
+    const lang = document.documentElement.getAttribute('data-lang') || 'en';
+    const filename = files[lang][page];
+    const cacheKey = `${lang}-${page}`;
+
+    // Verificar se já está em cache
+    if (cache[cacheKey]) {
+      return cache[cacheKey];
+    }
+
+    try {
+      const response = await fetch(filename);
+      if (!response.ok) {
+        throw new Error(`Arquivo não encontrado: ${filename}`);
+      }
+      const markdown = await response.text();
+      
+      // Configurar marked para renderização segura
+      marked.setOptions({
+        breaks: true,
+        gfm: true,
+        headerIds: true,
+        mangle: false
+      });
+      
+      const html = marked.parse(markdown);
+      cache[cacheKey] = html;
+      return html;
+    } catch (error) {
+      console.error('Erro ao carregar arquivo:', error);
+      return `<div class="alert alert-critical">
+        <span class="alert-icon">⚠️</span>
+        <span>Error loading file: ${filename}<br>Make sure the file exists in the same directory as index.html</span>
+      </div>`;
+    }
+  }
+
+  // ── NAVEGAÇÃO ENTRE PÁGINAS ──
+  async function showPage(pageId) {
+    // Atualizar classes de navegação
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    
+    const pageElement = document.getElementById(`page-${pageId}`);
+    pageElement.classList.add('active');
+    event.currentTarget.classList.add('active');
+
+    // Carregar conteúdo se ainda não foi carregado
+    if (pageElement.querySelector('.loading')) {
+      const html = await loadMarkdown(pageId);
+      pageElement.innerHTML = html;
+    }
+
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── TROCAR IDIOMA ──
+  async function setLang(lang) {
+    document.documentElement.setAttribute('data-lang', lang);
+    
+    // Atualizar textos da UI
+    document.querySelectorAll('[data-en]').forEach(el => {
+      el.textContent = el.getAttribute('data-' + lang);
+    });
+    
+    // Atualizar botões de idioma
+    document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+    document.getElementById('btn-pt').classList.toggle('active', lang === 'pt');
+
+    // Recarregar a página ativa no novo idioma
+    const activePage = document.querySelector('.page.active');
+    if (activePage) {
+      const pageId = activePage.id.replace('page-', '');
+      const html = await loadMarkdown(pageId);
+      activePage.innerHTML = html;
+    }
+  }
+
+  // ── TEMA CLARO/ESCURO ──
+  function toggleTheme() {
+    const html = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+    
+    // Salvar preferência
+    localStorage.setItem('theme', isDark ? 'light' : 'dark');
+  }
+
+  // ── MENU MOBILE ──
+  function toggleNav() {
+    document.getElementById('sidebar').classList.toggle('open');
+  }
+
+  // ── SCROLL SUAVE PARA SEÇÃO ──
+  function scrollTo(id) {
+    setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
+  }
+
+  // ── INICIALIZAÇÃO ──
+  window.addEventListener('DOMContentLoaded', async () => {
+    // Restaurar tema salvo
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) {
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      document.getElementById('theme-icon').textContent = savedTheme === 'dark' ? '🌙' : '☀️';
+    }
+
+    // Carregar página inicial (README)
+    const html = await loadMarkdown('readme');
+    document.getElementById('page-readme').innerHTML = html;
+  });
+</script>
+
+<style>
+  /* Loading indicator */
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 400px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.9rem;
+    color: var(--text3);
+  }
+  
+  .loading::before {
+    content: '⏳ ';
+    margin-right: 0.5rem;
+  }
+
+  /* Mobile nav open state */
+  @media (max-width: 768px) {
+    nav {
+      transform: translateX(-100%);
+      transition: transform 0.25s;
+    }
+    nav.open {
+      transform: translateX(0);
+    }
+  }
+</style>
+
+</body>
+</html>
